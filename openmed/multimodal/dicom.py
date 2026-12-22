@@ -3646,9 +3646,21 @@ def _remap_uid_element(element: Any, context: _Context, *, location: str) -> Non
         ps315_action="U",
         location=location,
     )
+    required = _keyword(element) == "SOPInstanceUID"
     element.value = _map_dicom_values(
-        element.value, lambda value: _remap_uid(value, context)
+        element.value,
+        lambda value: _remap_uid_value(value, context, required=required),
     )
+
+
+def _remap_uid_value(value: Any, context: _Context, *, required: bool) -> str:
+    text = str(value).strip()
+    if not text and not required:
+        # Zero-length UIDs are legal in DICOM and identify nothing.
+        return text
+    if not _import_pydicom().uid.UID(text).is_valid:
+        raise DicomDeidentificationError("profile_uid_invalid")
+    return _remap_uid(text, context)
 
 
 def _remap_uid(value: Any, context: _Context) -> str:

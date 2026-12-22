@@ -187,8 +187,9 @@ booleans; strings such as `"false"` raise `invalid_profile_option`.
 Known tags with mismatched explicit VRs raise `profile_vr_mismatch`. Cleaning
 binary descriptors requires a format-specific implementation; this text
 detector path refuses them with `profile_binary_cleaning_unsupported` before
-opening the output. Empty required UIDs raise `profile_uid_invalid`. Ambiguous
-or multivalued SR concept-code alternatives raise `profile_concept_invalid`;
+opening the output. An empty `SOPInstanceUID` or a malformed non-empty UID
+raises `profile_uid_invalid`; other empty UIDs stay empty. Ambiguous or
+multivalued SR concept-code alternatives raise `profile_concept_invalid`;
 known identity concepts with the wrong value type are removed, and alternate
 scalar `LongCodeValue`/`URNCodeValue` representations apply the same rules.
 

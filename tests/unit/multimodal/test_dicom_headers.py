@@ -955,3 +955,42 @@ def test_empty_required_uid_is_refused_before_writing(tmp_path):
     ):
         deidentify_dicom_headers(source)
     assert source.read_bytes() == original
+
+
+def test_empty_optional_uids_stay_empty(tmp_path):
+    source = _write_synthetic_dicom(tmp_path / "empty-optional-uids.dcm")
+    dataset = pydicom.dcmread(source)
+    dataset.StorageMediaFileSetUID = ""
+    dataset.ReferencedFrameOfReferenceUID = ""
+    dataset.FailedSOPInstanceUIDList = [SOP_UID, "", SERIES_UID]
+    dataset.save_as(source, enforce_file_format=True)
+
+    result = deidentify_dicom_headers(source)
+
+    cleaned = pydicom.dcmread(source)
+    assert cleaned.StorageMediaFileSetUID == ""
+    assert cleaned.ReferencedFrameOfReferenceUID == ""
+    assert cleaned.SOPInstanceUID != SOP_UID
+    assert cleaned.SeriesInstanceUID != SERIES_UID
+    assert list(cleaned.FailedSOPInstanceUIDList) == [
+        cleaned.SOPInstanceUID,
+        "",
+        cleaned.SeriesInstanceUID,
+    ]
+    assert result.uid_remap_count == 3
+
+
+@pytest.mark.parametrize("value", ["not-a-uid", "1.2..3", "1" * 65])
+def test_malformed_uid_is_refused_before_writing(tmp_path, value):
+    source = _write_synthetic_dicom(tmp_path / "malformed-uid.dcm")
+    dataset = pydicom.dcmread(source)
+    with pytest.warns(UserWarning):
+        dataset.FrameOfReferenceUID = value
+        dataset.save_as(source, enforce_file_format=True)
+    original = source.read_bytes()
+    with pytest.raises(
+        dicom_module.DicomDeidentificationError, match="profile_uid_invalid"
+    ) as excinfo:
+        deidentify_dicom_headers(source)
+    assert value not in str(excinfo.value)
+    assert source.read_bytes() == original

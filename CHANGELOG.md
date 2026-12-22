@@ -184,6 +184,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the polite tool verbs across both tool expressions and accept `upload करो`
   (#5943).
 
+### Fixed
+
+- Keep empty DICOM UID values empty instead of refusing the file. Malformed
+  non-empty UIDs and an empty `SOPInstanceUID` raise `profile_uid_invalid`
+  (#6003).
+
 ### Deprecated
 
 - The hand-written TypeScript and Go REST clients (#5264), the Android
